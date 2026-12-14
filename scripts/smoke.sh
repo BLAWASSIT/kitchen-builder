@@ -39,7 +39,7 @@ if [ -n "$CELL" ]; then
   # Toast the bread and grill the patty, pick both up, plate them, take the burger.
   tapc 3 1; tapc 1 1; sleep 3
   adb exec-out screencap -p > "$OUT/3-cooking.png"
-  sleep 3
+  sleep 8
   tapc 1 1; tapc 3 1; sleep 4
   adb exec-out screencap -p > "$OUT/4-carrying.png"
   tapc 2 1; sleep 2; tapc 2 1; sleep 2
