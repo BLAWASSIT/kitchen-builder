@@ -60,6 +60,7 @@ class KitchenView(context: Context) : View(context) {
     private var hudH = 0f
     private var custTop = 0f
     private var counterY = 0f
+    private var winTop = 0f
 
     private var lastNanos = 0L
     private var clock = 0f
@@ -77,11 +78,14 @@ class KitchenView(context: Context) : View(context) {
         hudH = if (mode == Mode.EDIT) 8 * d else 56 * d
         val availW = width - 24 * d
         val availH = height - hudH - 16 * d
-        cell = min(availW / l.width, availH / (l.height + 2.1f))
+        cell = min(availW / l.width, availH / (l.height + 2.5f))
         gx = (width - cell * l.width) / 2
-        val total = cell * (l.height + 2.1f)
-        custTop = hudH + max(0f, (availH - total) / 2)
-        counterY = custTop + cell * 1.65f
+        // The street window takes the spare height, within limits, so tall phones show more of the restaurant front.
+        val front = (availH - cell * (l.height + 0.45f)).coerceIn(cell * 2.05f, cell * 3.2f)
+        val start = hudH + 8 * d + max(0f, availH - front - cell * (l.height + 0.45f)) / 2
+        winTop = start + cell * 0.25f
+        counterY = start + front
+        custTop = counterY - cell * 2.0f
         gy = counterY + cell * 0.45f
         if (BuildConfig.DEBUG && "$cell $gx $gy" != loggedGeom) {
             loggedGeom = "$cell $gx $gy"
@@ -128,7 +132,6 @@ class KitchenView(context: Context) : View(context) {
 
     private fun drawRoom(cv: Canvas, l: Layout) {
         val left = gx - cell * 0.3f; val right = gx + cell * (l.width + 0.3f)
-        val winTop = custTop - cell * 0.15f
         // Warm wall behind everything, brick walls on both sides of the kitchen.
         Art.box(cv, 0f, hudH, width.toFloat(), height.toFloat(), 0f, 0xFFF7E3C4.toInt(), 0xFFEBCFA6.toInt())
         Art.bricks(cv, 0f, counterY, left, height.toFloat(), cell * 0.18f)
@@ -137,6 +140,9 @@ class KitchenView(context: Context) : View(context) {
         Art.round(cv, left - cell * 0.08f, winTop - cell * 0.08f, right + cell * 0.08f, counterY, cell * 0.12f, 0xFF8A5530.toInt())
         Art.street(cv, left, winTop, right, counterY)
         Art.awning(cv, left - cell * 0.1f, winTop - cell * 0.12f, right + cell * 0.1f, cell * 0.32f)
+        // Below the kitchen: the cabinet base along the bottom.
+        val gridBottom = gy + cell * l.height
+        if (height - gridBottom > 2 * d) Art.box(cv, left, gridBottom, right, height.toFloat(), 0f, 0xFFB98A5E.toInt(), 0xFF8A5E3A.toInt())
     }
 
     private fun drawCounter(cv: Canvas, l: Layout) {
@@ -233,7 +239,7 @@ class KitchenView(context: Context) : View(context) {
         for (c in g.customers()) {
             val cx = cellLeft(Paths.slotCell(l, c.place, places).x) + cell / 2
             val mood = c.mood(g.now)
-            Art.customer(cv, c.guest.hashCode() and 0x7fffffff, cx, counterY - cell * 0.03f, cell * 1.05f, mood, clock)
+            Art.customer(cv, c.guest.hashCode() and 0x7fffffff, cx, counterY - cell * 0.03f, cell * 1.25f, mood, clock)
             // Order bubble.
             val n = c.missing.size
             val iw = cell * 0.36f
