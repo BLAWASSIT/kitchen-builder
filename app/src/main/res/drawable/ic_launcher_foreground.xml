@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- chef hat -->
+    <path android:fillColor="#FFFFFF" android:pathData="M40,46 A9,9 0 1,1 47,33 A9,9 0 0,1 61,33 A9,9 0 1,1 68,46 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M42,44 L66,44 L66,52 L42,52 Z" />
+    <path android:fillColor="#E9D9C4" android:pathData="M42,49 L66,49 L66,52 L42,52 Z" />
+    <!-- burger -->
+    <path android:fillColor="#E39A45" android:pathData="M34,64 Q34,55 54,55 Q74,55 74,64 Z" />
+    <path android:fillColor="#7BC8A4" android:pathData="M33,64 L75,64 L72,67 L68,65 L64,68 L59,65 L54,68 L49,65 L44,68 L40,65 L36,67 Z" />
+    <path android:fillColor="#7A4A2A" android:pathData="M34,66 L74,66 Q75,72 70,72 L38,72 Q33,72 34,66 Z" />
+    <path android:fillColor="#E39A45" android:pathData="M35,73 L73,73 Q73,79 66,79 L42,79 Q35,79 35,73 Z" />
+    <path android:fillColor="#FFF4E0" android:pathData="M46,59 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0 M54,58 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0 M62,59 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0" />
+</vector>
