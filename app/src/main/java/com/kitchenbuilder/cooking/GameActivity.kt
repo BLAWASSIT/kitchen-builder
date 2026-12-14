@@ -11,10 +11,10 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.kitchenbuilder.cooking.engine.Bot
 import com.kitchenbuilder.cooking.engine.Days
 import com.kitchenbuilder.cooking.engine.Event
 import com.kitchenbuilder.cooking.engine.Game
-import com.kitchenbuilder.cooking.engine.Item
 import com.kitchenbuilder.cooking.engine.Layout
 import com.kitchenbuilder.cooking.engine.StationKind
 
@@ -78,6 +78,7 @@ class GameActivity : Activity() {
         view.game = null
         view.layout = l
         view.mode = KitchenView.Mode.EDIT
+        view.guide = null
         view.pointCell = null; view.pointPlace = null
         if (day == Days.LAYOUT_DAY && !prefs.seenLayoutTutorial) {
             view.glowCell = l.stations.firstOrNull { it.kind == StationKind.FRYER }?.cell
@@ -120,31 +121,21 @@ class GameActivity : Activity() {
         view.game = g
         view.mode = KitchenView.Mode.PLAY
         tutorialServed = false
-        if (day == 1) {
-            hint.text = getString(R.string.tutorial_burger)
-            view.pointCell = g.layout.stations.first { it.kind == StationKind.GRILL }.cell
-        } else hint.text = ""
+        // Days 1 and 2: a hand points at the next useful tap, worked out by the same helper the tests play with.
+        if (day <= 2) {
+            val bot = Bot(g)
+            view.guide = { bot.suggest() }
+            hint.text = getString(if (day == 1) R.string.tutorial_follow else R.string.tutorial_more)
+        } else {
+            view.guide = null
+            hint.text = ""
+        }
+        view.pointCell = null; view.pointPlace = null
     }
 
     private fun tutorial(events: List<Event>) {
         if (day != 1 || tutorialServed) return
-        val g = game ?: return
-        for (e in events) when (e) {
-            is Event.PickedUp -> if (e.item == Item.PATTY) {
-                hint.text = getString(R.string.tutorial_bun)
-                view.pointCell = g.layout.stations.first { it.kind == StationKind.BUN_BOARD }.cell
-            }
-            is Event.Assembled -> {
-                hint.text = getString(R.string.tutorial_serve)
-                view.pointCell = null
-                view.pointPlace = g.customers().firstOrNull { Item.BURGER in it.missing }?.place
-            }
-            is Event.Paid -> {
-                tutorialServed = true
-                view.pointCell = null; view.pointPlace = null; hint.text = ""
-            }
-            else -> {}
-        }
+        if (events.any { it is Event.Paid }) tutorialServed = true
     }
 
     private fun dayEnded() {
@@ -186,6 +177,7 @@ class GameActivity : Activity() {
     private fun showResults(g: Game) {
         if (!g.over) g.finish()
         view.mode = KitchenView.Mode.REVIEW
+        view.guide = null
         view.pointCell = null; view.pointPlace = null
         val stars = g.stars
         val won = stars > 0

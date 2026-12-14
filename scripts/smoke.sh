@@ -36,9 +36,13 @@ CELL=$2; GX=$3; GY=$4
 tapc() { adb shell input tap $(printf '%.0f' "$(echo "$GX + ($1 + 0.5) * $CELL" | bc -l)") $(printf '%.0f' "$(echo "$GY + ($2 + 0.5) * $CELL" | bc -l)"); }
 if [ -n "$CELL" ]; then
   sleep 2
-  tapc 1 1; sleep 5; tapc 1 1; sleep 2
-  adb exec-out screencap -p > "$OUT/3-patty.png"
-  tapc 2 1; sleep 2
+  # Toast the bread and grill the patty, pick both up, plate them, take the burger.
+  tapc 3 1; tapc 1 1; sleep 3
+  adb exec-out screencap -p > "$OUT/3-cooking.png"
+  sleep 3
+  tapc 1 1; tapc 3 1; sleep 4
+  adb exec-out screencap -p > "$OUT/4-carrying.png"
+  tapc 2 1; sleep 2; tapc 2 1; sleep 2
   adb exec-out screencap -p > "$OUT/4-burger.png"
   # Serve: tap the counter above the walkway.
   for x in 0 1 3 4; do adb shell input tap $(printf '%.0f' "$(echo "$GX + ($x + 0.5) * $CELL" | bc -l)") $(printf '%.0f' "$(echo "$GY - 0.9 * $CELL" | bc -l)"); sleep 1; done
@@ -75,6 +79,16 @@ sleep 8
 tap_text "Start"
 sleep 12
 adb exec-out screencap -p > "$OUT/10-pizza.png"
+
+# Sushi bar and steakhouse.
+for D in 41 81; do
+  adb shell am force-stop $PKG
+  adb shell am start -n $PKG/.MainActivity --ei debug_day $D
+  sleep 8
+  tap_text "Start"
+  sleep 14
+  adb exec-out screencap -p > "$OUT/11-day$D.png"
+done
 
 # Home screen, once the consent question is settled.
 adb shell am force-stop $PKG

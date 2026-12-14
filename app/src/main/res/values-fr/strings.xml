@@ -17,9 +17,6 @@
     <string name="layout_hint">Fais glisser les postes pour construire ta cuisine. Près du comptoir, le chef marche moins.</string>
     <string name="layout_tutorial">Ta friteuse est trop loin. Place-la près du comptoir !</string>
     <string name="layout_problem">Le chef ne peut pas atteindre un poste. Déplace-le.</string>
-    <string name="tutorial_burger">Touche le grill, puis touche-le encore quand le steak est cuit</string>
-    <string name="tutorial_bun">Touche la planche à pain pour faire un burger</string>
-    <string name="tutorial_serve">Touche le client pour le servir !</string>
     <string name="out_of_time">Temps écoulé !</string>
     <string name="second_chance">+20 secondes (voir une pub)</string>
     <string name="give_up">Finir la journée</string>
@@ -50,14 +47,20 @@
     <string name="r3">Boulangerie café</string>
     <string name="r4">Steakhouse</string>
     <string name="s_grill">Grill</string>
-    <string name="s_bun">Planche à pain</string>
     <string name="s_fryer">Friteuse</string>
     <string name="s_drinks">Boissons</string>
     <string name="s_oven">Four à pizza</string>
-    <string name="s_sushi">Planche à sushis</string>
     <string name="s_tea">Théière</string>
     <string name="s_coffee">Machine à café</string>
-    <string name="s_pastry">Vitrine à viennoiseries</string>
+    <string name="s_pastry">Four à viennoiseries</string>
     <string name="s_steak">Grill à steak</string>
     <string name="s_trash">Poubelle</string>
+    <string name="s_toaster">Grille-pain</string>
+    <string name="s_fridge">Frigo</string>
+    <string name="s_plate">Assiette</string>
+    <string name="s_dough">Bac à pâte</string>
+    <string name="s_rice">Cuiseur à riz</string>
+    <string name="s_fish">Caisse à poisson</string>
+    <string name="tutorial_follow">Touche là où la main pointe. Grille le pain, cuis le steak, pose les deux sur l\'assiette, puis sers !</string>
+    <string name="tutorial_more">Nouveau : les frites ! Suis la main, ou joue à ta façon.</string>
 </resources>

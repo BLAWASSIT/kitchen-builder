@@ -28,7 +28,7 @@ sealed interface Event {
     data class Started(val station: Cell, val item: Item) : Event
     data class PickedUp(val item: Item) : Event
     data class Burnt(val station: Cell) : Event
-    data class Assembled(val item: Item) : Event
+    data class Plated(val station: Cell, val item: Item) : Event
     data class Trashed(val item: Item) : Event
     data class Gave(val place: Int, val item: Item) : Event
     data class Paid(val place: Int, val coins: Int, val tip: Int) : Event
@@ -44,7 +44,9 @@ class Pot(var item: Item? = null, var started: Double = 0.0)
 class StationState(val placed: Placed) {
     val cookSeconds = placed.kind.cookSeconds * 0.85.pow(placed.level)
     val burnSeconds = placed.kind.burnSeconds?.let { it * 0.85.pow(placed.level) + 1.5 * placed.level }
-    val pots = List(if (placed.kind.produces == null) 0 else placed.kind.slots + if (placed.level >= 2) 1 else 0) { Pot() }
+    val pots = List(if (!placed.kind.isCooker) 0 else placed.kind.slots + if (placed.level >= 2) 1 else 0) { Pot() }
+    /** What lies on a plate station. */
+    val plate = ArrayList<Item>(3)
 
     fun progress(p: Pot, now: Double): Double = if (p.item == null) 0.0 else (now - p.started) / cookSeconds
     fun isReady(p: Pot, now: Double) = p.item != null && now - p.started >= cookSeconds
@@ -222,11 +224,26 @@ class Game(val spec: DaySpec, val patienceBonus: Double = 0.0) {
                 val drop = hands.firstOrNull { it == Item.BURNT } ?: hands.firstOrNull()
                 if (drop == null) events += Event.Refused else { hands.remove(drop); events += Event.Trashed(drop) }
             }
-            StationKind.BUN_BOARD -> {
-                val i = hands.indexOf(Item.PATTY)
-                if (i < 0) events += Event.Refused else { hands[i] = Item.BURGER; events += Event.Assembled(Item.BURGER) }
+            StationKind.PLATE -> {
+                var added = false
+                for (item in ArrayList(hands)) {
+                    if (Recipes.canGrow(s.plate + item)) { s.plate += item; hands.remove(item); added = true; events += Event.Plated(s.placed.cell, item) }
+                }
+                if (added) return
+                val dish = Recipes.dishOf(s.plate)
+                when {
+                    dish != null && hands.size < HANDS -> { s.plate.clear(); hands += dish; events += Event.PickedUp(dish) }
+                    // With empty hands, a tap takes the last ingredient back, to undo a mistake.
+                    s.plate.isNotEmpty() && hands.isEmpty() -> { val back = s.plate.removeAt(s.plate.lastIndex); hands += back; events += Event.PickedUp(back) }
+                    else -> events += Event.Refused
+                }
             }
             else -> {
+                val kind = s.placed.kind
+                if (kind.isSource) {
+                    if (hands.size < HANDS) { hands += kind.produces!!; events += Event.PickedUp(kind.produces) } else events += Event.Refused
+                    return
+                }
                 val done = s.pots.firstOrNull { it.item != null && it.item != Item.BURNT && s.isReady(it, now) }
                     ?: s.pots.firstOrNull { it.item == Item.BURNT }
                 if (done != null && hands.size < HANDS) {
@@ -234,13 +251,16 @@ class Game(val spec: DaySpec, val patienceBonus: Double = 0.0) {
                     return
                 }
                 val empty = s.pots.firstOrNull { it.item == null }
-                if (empty != null) {
-                    empty.item = s.placed.kind.produces; empty.started = now
+                if (empty != null && (kind.input == null || hands.remove(kind.input))) {
+                    empty.item = kind.produces; empty.started = now
                     events += Event.Started(s.placed.cell, empty.item!!)
                 } else events += Event.Refused
             }
         }
     }
+
+    /** The plate station, if the kitchen has one. */
+    val plate: StationState? get() = stations.values.firstOrNull { it.placed.kind == StationKind.PLATE }
 
     /** Items that are cooking or ready at all stations, not burnt. */
     fun inPots(item: Item): Int = stations.values.sumOf { s -> s.pots.count { it.item == item } }
@@ -249,6 +269,6 @@ class Game(val spec: DaySpec, val patienceBonus: Double = 0.0) {
 
     companion object {
         const val MAX_QUEUE = 4
-        const val HANDS = 2
+        const val HANDS = 3
     }
 }

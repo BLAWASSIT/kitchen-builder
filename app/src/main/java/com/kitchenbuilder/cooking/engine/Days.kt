@@ -32,43 +32,44 @@ object Days {
         Restaurant(
             0, 5, 4, emptySet(),
             mapOf(
-                StationKind.GRILL to Cell(1, 1), StationKind.BUN_BOARD to Cell(2, 1), StationKind.TRASH to Cell(3, 1),
+                StationKind.GRILL to Cell(1, 1), StationKind.PLATE to Cell(2, 1), StationKind.TOASTER to Cell(3, 1),
+                StationKind.FRIDGE to Cell(4, 2), StationKind.TRASH to Cell(2, 3), StationKind.DRINKS to Cell(0, 3),
                 // The fryer starts far from the counter on purpose: day 3 teaches moving it.
-                StationKind.FRYER to Cell(4, 3), StationKind.DRINKS to Cell(0, 3),
+                StationKind.FRYER to Cell(4, 3),
             ),
-            listOf(Item.BURGER, Item.FRIES, Item.COLA), 4,
+            listOf(Item.BURGER, Item.FRIES, Item.COLA, Item.CHEESEBURGER), 4,
         ),
         Restaurant(
             1, 5, 4, setOf(Cell(2, 2)),
             mapOf(
-                StationKind.OVEN to Cell(0, 3), StationKind.FRYER to Cell(4, 2),
-                StationKind.DRINKS to Cell(1, 1), StationKind.TRASH to Cell(3, 1),
+                StationKind.OVEN to Cell(1, 1), StationKind.DOUGH_TRAY to Cell(0, 3), StationKind.DRINKS to Cell(3, 1),
+                StationKind.FRYER to Cell(4, 2), StationKind.TRASH to Cell(4, 3),
             ),
             listOf(Item.PIZZA, Item.COLA, Item.FRIES), 4,
         ),
         Restaurant(
             2, 4, 4, emptySet(),
             mapOf(
-                StationKind.SUSHI_BOARD to Cell(3, 3), StationKind.TEA_POT to Cell(1, 1),
-                StationKind.FRYER to Cell(0, 2), StationKind.TRASH to Cell(2, 1),
+                StationKind.RICE_COOKER to Cell(1, 1), StationKind.PLATE to Cell(2, 1), StationKind.FISH_BOX to Cell(3, 2),
+                StationKind.TEA_POT to Cell(0, 3), StationKind.TRASH to Cell(3, 3),
             ),
-            listOf(Item.SUSHI, Item.TEA, Item.FRIES), 3,
+            listOf(Item.SUSHI, Item.TEA), 3,
         ),
         Restaurant(
             3, 5, 4, setOf(Cell(1, 3)),
             mapOf(
-                StationKind.PASTRY_CASE to Cell(1, 1), StationKind.TRASH to Cell(2, 1),
-                StationKind.TEA_POT to Cell(3, 1), StationKind.COFFEE_MACHINE to Cell(4, 3),
+                StationKind.DOUGH_TRAY to Cell(1, 1), StationKind.TEA_POT to Cell(2, 1), StationKind.PASTRY_OVEN to Cell(3, 1),
+                StationKind.COFFEE_MACHINE to Cell(4, 3), StationKind.TRASH to Cell(0, 3),
             ),
             listOf(Item.COFFEE, Item.CROISSANT, Item.TEA), 4,
         ),
         Restaurant(
             4, 5, 4, setOf(Cell(2, 3)),
             mapOf(
-                StationKind.STEAK_GRILL to Cell(1, 1), StationKind.DRINKS to Cell(2, 1), StationKind.GRILL to Cell(3, 1),
-                StationKind.BUN_BOARD to Cell(4, 2), StationKind.FRYER to Cell(0, 3), StationKind.TRASH to Cell(4, 3),
+                StationKind.STEAK_GRILL to Cell(1, 1), StationKind.PLATE to Cell(2, 1), StationKind.FRYER to Cell(3, 1),
+                StationKind.DRINKS to Cell(0, 3), StationKind.TEA_POT to Cell(4, 2), StationKind.TRASH to Cell(1, 3),
             ),
-            listOf(Item.STEAK, Item.FRIES, Item.COLA, Item.BURGER), 4,
+            listOf(Item.STEAK, Item.STEAK_FRIES, Item.COLA, Item.TEA), 4,
         ),
     )
 
@@ -79,9 +80,10 @@ object Days {
         val r = restaurantOf(day)
         val k = (day - 1) % PER_RESTAURANT
         val count = when {
-            r.id == 0 -> when { day == 1 -> 1; day < 4 -> 2; else -> 3 }
+            r.id == 0 -> when { day == 1 -> 1; day < 4 -> 2; day < 8 -> 3; else -> 4 }
             k < 2 -> 1
             k < 5 -> 2
+            k < 10 -> 3
             else -> r.menu.size
         }
         return r.menu.take(count)
@@ -93,7 +95,7 @@ object Days {
         val r = restaurantOf(day)
         val k = (day - 1) % PER_RESTAURANT
         val menu = menuOf(day)
-        val n = when (day) { 1 -> 4; 2 -> 5; 3 -> 6; else -> 6 + k / 3 + r.id }
+        val n = when (day) { 1 -> 4; 2 -> 5; 3 -> 6; else -> 6 + k / 3 + r.id / 2 }
         val maxItems = min(3, 1 + k / 6 + if (r.id > 0) 1 else 0).coerceAtMost(menu.size)
         val patience = max(24.0, 36.0 - k * 0.4 - r.id * 1.0)
         var t = 1.0
@@ -102,10 +104,17 @@ object Days {
             val order = ArrayList<Item>()
             while (order.size < size) {
                 val item = menu[rnd.nextInt(menu.size)]
+                // One plated dish per order at most: each one takes several trips to the plate.
+                val plated = Recipes.plated.containsKey(item)
+                if (plated && order.any { Recipes.plated.containsKey(it) }) { if (menu.all { Recipes.plated.containsKey(it) }) break else continue }
                 if (order.count { it == item } < 2) order += item
             }
             order.sortBy { it.ordinal }
-            Guest(t, order, patience).also { t += max(3.8, 7.5 - k * 0.12 - r.id * 0.3) * (0.7 + rnd.nextDouble() * 0.6) }
+            Guest(t, order, patience).also {
+                // Plated dishes take several trips, so their guests come a little further apart.
+                val slow = if (order.any { Recipes.plated.containsKey(it) }) 1.35 else 1.0
+                t += max(3.8, 7.5 - k * 0.12 - r.id * 0.3) * slow * (0.7 + rnd.nextDouble() * 0.6)
+            }
         }
     }
 

@@ -15,6 +15,7 @@ import com.kitchenbuilder.cooking.engine.Game
 import com.kitchenbuilder.cooking.engine.Item
 import com.kitchenbuilder.cooking.engine.Layout
 import com.kitchenbuilder.cooking.engine.Paths
+import com.kitchenbuilder.cooking.engine.Recipes
 import kotlin.math.max
 import kotlin.math.min
 
@@ -44,6 +45,9 @@ class KitchenView(context: Context) : View(context) {
         set(v) { field = v; invalidate() }
     /** A station that should glow in EDIT mode, for the layout tutorial. */
     var glowCell: Cell? = null
+    /** When set, the pointer follows this: the next useful tap, asked a few times a second while the chef is idle. */
+    var guide: (() -> Action?)? = null
+    private var guideAt = -1f
 
     private val d = resources.displayMetrics.density
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif-black", Typeface.NORMAL); textAlign = Paint.Align.CENTER }
@@ -109,35 +113,51 @@ class KitchenView(context: Context) : View(context) {
         drawRoom(cv, l)
         drawGrid(cv, l)
         if (mode == Mode.REVIEW && g != null) drawHeat(cv, l, g)
-        drawStations(cv, l, g)
+        drawCounter(cv, l)
         drawCustomers(cv, l, g)
-        if (g != null) drawChef(cv, l, g)
+        drawKitchen(cv, l, g)
         if (mode != Mode.EDIT && g != null) drawHud(cv, g)
+        if (g != null && mode == Mode.PLAY) updateGuide(g)
         drawPointer(cv, l)
         drawFloats(cv)
-        dragFrom?.let { from -> l.stationAt(from)?.let { Art.station(cv, it.kind, dragX - cell / 2, dragY - cell / 2, cell, it.level) } }
+        dragFrom?.let { from -> l.stationAt(from)?.let { Art.station(cv, it.kind, dragX - cell / 2, dragY - cell / 2, cell, it.level, clock) } }
 
-        if (mode == Mode.PLAY || floats.isNotEmpty() || pointCell != null || pointPlace != null || glowCell != null) postInvalidateOnAnimation()
+        // The scene is always animated: grills flicker and customers breathe.
+        postInvalidateOnAnimation()
     }
 
     private fun drawRoom(cv: Canvas, l: Layout) {
-        // Back wall with a window strip, then the counter.
-        Art.round(cv, gx - cell * 0.2f, custTop - cell * 0.1f, gx + cell * (l.width + 0.2f), counterY, cell * 0.2f, 0xFFF9E6C8.toInt())
-        Art.round(cv, gx, custTop + cell * 0.05f, gx + cell * l.width, custTop + cell * 0.55f, cell * 0.12f, 0xFFBFE3F0.toInt())
-        Art.round(cv, gx - cell * 0.25f, counterY - cell * 0.12f, gx + cell * (l.width + 0.25f), counterY + cell * 0.38f, cell * 0.1f, 0xFFB5713D.toInt())
-        Art.round(cv, gx - cell * 0.25f, counterY - cell * 0.12f, gx + cell * (l.width + 0.25f), counterY + cell * 0.08f, cell * 0.1f, 0xFFD9925A.toInt())
+        val left = gx - cell * 0.3f; val right = gx + cell * (l.width + 0.3f)
+        val winTop = custTop - cell * 0.15f
+        // Warm wall behind everything, brick walls on both sides of the kitchen.
+        Art.box(cv, 0f, hudH, width.toFloat(), height.toFloat(), 0f, 0xFFF7E3C4.toInt(), 0xFFEBCFA6.toInt())
+        Art.bricks(cv, 0f, counterY, left, height.toFloat(), cell * 0.18f)
+        Art.bricks(cv, right, counterY, width.toFloat(), height.toFloat(), cell * 0.18f)
+        // The service window: the street outside, a wooden frame and a striped awning.
+        Art.round(cv, left - cell * 0.08f, winTop - cell * 0.08f, right + cell * 0.08f, counterY, cell * 0.12f, 0xFF8A5530.toInt())
+        Art.street(cv, left, winTop, right, counterY)
+        Art.awning(cv, left - cell * 0.1f, winTop - cell * 0.12f, right + cell * 0.1f, cell * 0.32f)
+    }
+
+    private fun drawCounter(cv: Canvas, l: Layout) {
+        val left = gx - cell * 0.35f; val right = gx + cell * (l.width + 0.35f)
+        Art.box(cv, left, counterY - cell * 0.04f, right, counterY + cell * 0.42f, cell * 0.06f, 0xFFC27A42.toInt(), 0xFF7E4720.toInt(), cell * 0.02f)
+        Art.box(cv, left - cell * 0.05f, counterY - cell * 0.14f, right + cell * 0.05f, counterY + cell * 0.04f, cell * 0.06f, 0xFFF0B27A.toInt(), 0xFFC98450.toInt(), cell * 0.02f)
+        Art.round(cv, left + cell * 0.1f, counterY - cell * 0.12f, right - cell * 0.1f, counterY - cell * 0.09f, cell * 0.02f, 0x55FFFFFF)
     }
 
     private fun drawGrid(cv: Canvas, l: Layout) {
         for (y in 0 until l.height) for (x in 0 until l.width) {
             val c = Cell(x, y)
             val col = when {
-                c in l.pillars -> 0xFF9B8B7A.toInt()
-                y == 0 -> if ((x + y) % 2 == 0) 0xFFF0DFC2.toInt() else 0xFFE8D4B2.toInt()
-                else -> if ((x + y) % 2 == 0) 0xFFF6E9D3.toInt() else 0xFFEEDCBE.toInt()
+                y == 0 -> if (x % 2 == 0) 0xFFD9B48A.toInt() else 0xFFCFA97E.toInt()
+                else -> if ((x + y) % 2 == 0) 0xFFF4EEE4.toInt() else 0xFFBCD0DA.toInt()
             }
             Art.round(cv, cellLeft(x), cellTop(y), cellLeft(x) + cell, cellTop(y) + cell, 0f, col)
-            if (c in l.pillars) Art.round(cv, cellLeft(x) + cell * 0.2f, cellTop(y) + cell * 0.2f, cellLeft(x) + cell * 0.8f, cellTop(y) + cell * 0.8f, cell * 0.1f, 0xFF7D6E60.toInt())
+            if (c in l.pillars) {
+                Art.box(cv, cellLeft(x) + cell * 0.18f, cellTop(y) - cell * 0.5f, cellLeft(x) + cell * 0.82f, cellTop(y) + cell * 0.95f, cell * 0.06f, 0xFFE8D2B4.toInt(), 0xFFB89A78.toInt(), cell * 0.02f)
+                Art.round(cv, cellLeft(x) + cell * 0.12f, cellTop(y) - cell * 0.56f, cellLeft(x) + cell * 0.88f, cellTop(y) - cell * 0.44f, cell * 0.04f, 0xFFC9AE8C.toInt())
+            }
         }
         if (mode == Mode.EDIT && dragFrom != null) {
             // Show where a station may go.
@@ -160,31 +180,46 @@ class KitchenView(context: Context) : View(context) {
         }
     }
 
-    private fun drawStations(cv: Canvas, l: Layout, g: Game?) {
-        val pulse = (0.5 + 0.5 * Math.sin(clock * 6.0)).toFloat()
-        for (p in l.stations) {
-            if (p.cell == dragFrom) continue
-            val x = cellLeft(p.cell.x); val y = cellTop(p.cell.y)
-            if (glowCell == p.cell) Art.oval(cv, x + cell / 2, y + cell / 2, cell * (0.6f + 0.06f * pulse), cell * (0.6f + 0.06f * pulse), Art.withAlpha(Art.MUSTARD, 140))
-            Art.station(cv, p.kind, x, y, cell, p.level)
-            val st = g?.stations?.get(p.cell) ?: continue
-            st.pots.forEachIndexed { i, pot ->
-                val item = pot.item ?: return@forEachIndexed
-                val bx = x + cell * (0.28f + 0.44f * (i % 2)); val by = y + cell * (0.3f + 0.42f * (i / 2))
-                val rad = cell * 0.19f
-                Art.oval(cv, bx, by, rad, rad, 0xFFFFFFFF.toInt())
-                Art.item(cv, item, bx, by, rad * 1.4f)
-                if (item == Item.BURNT) return@forEachIndexed
-                val prog = st.progress(pot, g.now).toFloat()
-                val burning = st.burnSeconds != null && g.now - pot.started > st.burnSeconds - 3.0
-                stroke.strokeWidth = cell * 0.06f
-                stroke.color = when { burning -> if (pulse > 0.5f) Art.TOMATO else 0xFF2B2522.toInt(); prog >= 1f -> 0xFF3FAE6A.toInt(); else -> Art.MUSTARD }
-                rect.set(bx - rad, by - rad, bx + rad, by + rad)
-                cv.drawArc(rect, -90f, 360f * min(1f, prog), false, stroke)
-            }
-            val queued = g.queue.count { it is Action.Use && it.cell == p.cell }
-            if (queued > 0) badge(cv, x + cell * 0.85f, y + cell * 0.12f, queued)
+    /** Stations row by row, with the chef drawn between the rows so nearer things cover farther ones. */
+    private fun drawKitchen(cv: Canvas, l: Layout, g: Game?) {
+        val chefRow = g?.let { val to = it.nextCell ?: it.chef; max(it.chef.y, to.y) } ?: Int.MAX_VALUE
+        for (y in 0 until l.height) {
+            for (p in l.stations) if (p.cell.y == y) drawStation(cv, p.cell, p.kind, p.level, g)
+            if (y == chefRow && g != null) drawChef(cv, g)
         }
+    }
+
+    private fun drawStation(cv: Canvas, cellPos: Cell, kind: com.kitchenbuilder.cooking.engine.StationKind, level: Int, g: Game?) {
+        if (cellPos == dragFrom) return
+        val pulse = (0.5 + 0.5 * Math.sin(clock * 6.0)).toFloat()
+        val x = cellLeft(cellPos.x); val y = cellTop(cellPos.y)
+        if (glowCell == cellPos) Art.glow(cv, x + cell / 2, y + cell / 2, cell * (0.75f + 0.08f * pulse), Art.withAlpha(Art.MUSTARD, 230))
+        Art.station(cv, kind, x, y, cell, level, clock)
+        val st = g?.stations?.get(cellPos) ?: return
+        // What lies on a plate: the finished dish, or the parts stacked so far.
+        if (st.plate.isNotEmpty()) {
+            val dish = Recipes.dishOf(st.plate)
+            if (dish != null) Art.item(cv, dish, x + cell / 2, y + cell * 0.36f, cell * 0.5f)
+            else st.plate.forEachIndexed { i, item -> Art.item(cv, item, x + cell * (0.5f + (i - (st.plate.size - 1) / 2f) * 0.22f), y + cell * (0.38f - i * 0.04f), cell * 0.34f) }
+        }
+        val n = st.pots.size
+        st.pots.forEachIndexed { i, pot ->
+            val item = pot.item ?: return@forEachIndexed
+            val bx = x + cell * (0.5f + (i - (n - 1) / 2f) * (if (n > 2) 0.27f else 0.32f)); val by = y + cell * 0.34f
+            val rad = cell * (if (n > 2) 0.13f else 0.16f)
+            Art.oval(cv, bx, by, rad, rad, 0xF2FFFFFF.toInt())
+            Art.item(cv, item, bx, by, rad * 1.45f)
+            if (item == Item.BURNT) return@forEachIndexed
+            val prog = st.progress(pot, g.now).toFloat()
+            val burning = st.burnSeconds != null && g.now - pot.started > st.burnSeconds - 3.0
+            stroke.strokeWidth = cell * 0.055f
+            stroke.color = when { burning -> if (pulse > 0.5f) Art.TOMATO else 0xFF2B2522.toInt(); prog >= 1f -> 0xFF3FAE6A.toInt(); else -> Art.MUSTARD }
+            rect.set(bx - rad, by - rad, bx + rad, by + rad)
+            cv.drawArc(rect, -90f, 360f * min(1f, prog), false, stroke)
+            if (prog >= 1f && !burning) Art.glow(cv, bx, by, rad * 1.6f, 0x553FAE6A)
+        }
+        val queued = g.queue.count { it is Action.Use && it.cell == cellPos }
+        if (queued > 0) badge(cv, x + cell * 0.86f, y + cell * 0.1f, queued)
     }
 
     private fun badge(cv: Canvas, x: Float, y: Float, n: Int) {
@@ -198,12 +233,13 @@ class KitchenView(context: Context) : View(context) {
         for (c in g.customers()) {
             val cx = cellLeft(Paths.slotCell(l, c.place, places).x) + cell / 2
             val mood = c.mood(g.now)
-            Art.customer(cv, c.guest.hashCode() and 0x7fffffff, cx, counterY - cell * 0.1f, cell * 1.05f, mood)
+            Art.customer(cv, c.guest.hashCode() and 0x7fffffff, cx, counterY - cell * 0.03f, cell * 1.05f, mood, clock)
             // Order bubble.
             val n = c.missing.size
             val iw = cell * 0.36f
             val bw = max(cell * 0.6f, n * iw + cell * 0.14f)
             val top = custTop - cell * 0.05f
+            Art.round(cv, cx - bw / 2 + cell * 0.02f, top + cell * 0.03f, cx + bw / 2 + cell * 0.02f, top + iw + cell * 0.15f, cell * 0.12f, 0x33000000)
             Art.round(cv, cx - bw / 2, top, cx + bw / 2, top + iw + cell * 0.12f, cell * 0.12f, 0xFFFFFFFF.toInt())
             c.missing.forEachIndexed { i, item -> Art.item(cv, item, cx - (n - 1) * iw / 2 + i * iw, top + cell * 0.06f + iw / 2, iw * 0.85f) }
             // Patience bar.
@@ -216,23 +252,28 @@ class KitchenView(context: Context) : View(context) {
         }
     }
 
-    private fun drawChef(cv: Canvas, l: Layout, g: Game) {
+    private fun drawChef(cv: Canvas, g: Game) {
         val from = g.chef
         val to = g.nextCell ?: from
         val t = g.stepProgress.toFloat()
         val cx = cellLeft(from.x) + cell / 2 + (to.x - from.x) * cell * t
-        val cy = cellTop(from.y) + cell / 2 + (to.y - from.y) * cell * t
-        Art.chef(cv, cx, cy, cell * 0.95f, to != from, clock)
+        val feet = cellTop(from.y) + cell * 0.86f + (to.y - from.y) * cell * t
+        val s = cell * 1.15f
+        Art.chef(cv, cx, feet, s, to != from, clock)
+        // What the chef carries, held in front of the apron.
+        val n = g.hands.size
         g.hands.forEachIndexed { i, item ->
-            val hx = cx + (i - (g.hands.size - 1) / 2f) * cell * 0.34f
-            Art.oval(cv, hx, cy - cell * 0.72f, cell * 0.17f, cell * 0.17f, 0xEEFFFFFF.toInt())
-            Art.item(cv, item, hx, cy - cell * 0.72f, cell * 0.26f)
+            val hx = cx + (i - (n - 1) / 2f) * cell * 0.3f
+            val hy = feet - s * 0.5f - (if (n == 3 && i == 1) cell * 0.08f else 0f)
+            Art.oval(cv, hx, hy, cell * 0.16f, cell * 0.16f, 0xE6FFFFFF.toInt())
+            Art.item(cv, item, hx, hy, cell * 0.25f)
         }
     }
 
     private fun drawHud(cv: Canvas, g: Game) {
         val pad = 14 * d
         val midY = hudH / 2 + 6 * d
+        Art.box(cv, 4 * d, 6 * d, width - 4 * d, hudH - 2 * d, 16 * d, 0xFFFFF8EC.toInt(), 0xFFF2DFC0.toInt(), 2 * d)
         Art.coin(cv, pad + 12 * d, midY, 11 * d)
         text.textAlign = Paint.Align.LEFT; text.color = Art.TEXT; text.textSize = 20 * d
         cv.drawText(g.coins.toString(), pad + 28 * d, midY + 7 * d, text)
@@ -252,18 +293,33 @@ class KitchenView(context: Context) : View(context) {
         text.textAlign = Paint.Align.CENTER
     }
 
+    private fun updateGuide(g: Game) {
+        val gd = guide ?: return
+        if (g.queue.isNotEmpty() || g.nextCell != null) { pointCell = null; pointPlace = null; return }
+        if (clock - guideAt < 0.25f && (pointCell != null || pointPlace != null)) return
+        guideAt = clock
+        when (val a = gd()) {
+            is Action.Use -> { pointCell = a.cell; pointPlace = null }
+            is Action.Serve -> { pointCell = null; pointPlace = a.place }
+            null -> { pointCell = null; pointPlace = null }
+        }
+    }
+
     private fun drawPointer(cv: Canvas, l: Layout) {
         val pulse = (0.5 + 0.5 * Math.sin(clock * 5.0)).toFloat()
         val target = pointCell?.let { cellLeft(it.x) + cell / 2 to cellTop(it.y) + cell / 2 }
             ?: pointPlace?.let { cellLeft(Paths.slotCell(l, it, places).x) + cell / 2 to counterY - cell * 0.6f }
             ?: return
-        stroke.color = Art.TOMATO; stroke.strokeWidth = 4 * d
-        val rad = cell * (0.55f + 0.08f * pulse)
-        cv.drawCircle(target.first, target.second, rad, stroke)
-        // A simple pointing hand: a round fingertip and a palm below it.
-        val hx = target.first + cell * 0.35f; val hy = target.second + cell * (0.4f + 0.1f * pulse)
-        Art.round(cv, hx - cell * 0.07f, hy - cell * 0.18f, hx + cell * 0.07f, hy + cell * 0.12f, cell * 0.07f, 0xFFFFFFFF.toInt())
-        Art.round(cv, hx - cell * 0.16f, hy, hx + cell * 0.18f, hy + cell * 0.3f, cell * 0.1f, 0xFFFFFFFF.toInt())
+        Art.glow(cv, target.first, target.second, cell * 0.7f, Art.withAlpha(0xFFFFE27A.toInt(), (120 + 80 * pulse).toInt()))
+        stroke.color = Art.withAlpha(0xFFFFFFFF.toInt(), 230); stroke.strokeWidth = 4 * d
+        cv.drawCircle(target.first, target.second, cell * (0.5f + 0.08f * pulse), stroke)
+        // A pointing hand with an outline: the finger tip touches the target, the palm sits below it.
+        val hx = target.first + cell * 0.12f; val hy = target.second + cell * (0.12f + 0.12f * pulse)
+        val outline = 0xFF4A2E1E.toInt()
+        Art.round(cv, hx - cell * 0.09f, hy - cell * 0.02f, hx + cell * 0.09f, hy + cell * 0.34f, cell * 0.09f, outline)
+        Art.round(cv, hx - cell * 0.06f, hy + cell * 0.01f, hx + cell * 0.06f, hy + cell * 0.31f, cell * 0.06f, 0xFFFFFFFF.toInt())
+        Art.round(cv, hx - cell * 0.2f, hy + cell * 0.2f, hx + cell * 0.24f, hy + cell * 0.56f, cell * 0.14f, outline)
+        Art.round(cv, hx - cell * 0.17f, hy + cell * 0.23f, hx + cell * 0.21f, hy + cell * 0.53f, cell * 0.12f, 0xFFFFFFFF.toInt())
     }
 
     private fun addFloats(g: Game, events: List<Event>) {

@@ -17,9 +17,6 @@
     <string name="layout_hint">Drag stations to build your kitchen. The chef walks less when they sit close to the counter.</string>
     <string name="layout_tutorial">Your fryer is far away. Drag it next to the counter!</string>
     <string name="layout_problem">The chef can\'t reach a station. Move it.</string>
-    <string name="tutorial_burger">Tap the grill, then tap it again when the patty is ready</string>
-    <string name="tutorial_bun">Now tap the bun board to make a burger</string>
-    <string name="tutorial_serve">Tap the customer to serve!</string>
     <string name="out_of_time">Out of time!</string>
     <string name="second_chance">+20 seconds (watch ad)</string>
     <string name="give_up">End the day</string>
@@ -50,14 +47,20 @@
     <string name="r3">Bakery Café</string>
     <string name="r4">Steakhouse</string>
     <string name="s_grill">Grill</string>
-    <string name="s_bun">Bun board</string>
     <string name="s_fryer">Fryer</string>
     <string name="s_drinks">Drinks</string>
     <string name="s_oven">Pizza oven</string>
-    <string name="s_sushi">Sushi board</string>
     <string name="s_tea">Tea pot</string>
     <string name="s_coffee">Coffee machine</string>
-    <string name="s_pastry">Pastry case</string>
+    <string name="s_pastry">Pastry oven</string>
     <string name="s_steak">Steak grill</string>
     <string name="s_trash">Trash</string>
+    <string name="s_toaster">Toaster</string>
+    <string name="s_fridge">Fridge</string>
+    <string name="s_plate">Plate</string>
+    <string name="s_dough">Dough tray</string>
+    <string name="s_rice">Rice cooker</string>
+    <string name="s_fish">Fish box</string>
+    <string name="tutorial_follow">Tap where the hand points. Toast the bread, grill the patty, put both on the plate, then serve!</string>
+    <string name="tutorial_more">New: fries! Keep following the hand, or play your own way.</string>
 </resources>

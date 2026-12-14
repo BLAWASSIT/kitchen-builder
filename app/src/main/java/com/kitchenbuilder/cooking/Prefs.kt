@@ -66,7 +66,7 @@ class Prefs(context: Context) {
     fun layout(restaurant: Int): Layout {
         val r = Days.restaurants[restaurant]
         val base = r.defaultLayout()
-        val saved = sp.getString("layout_$restaurant", null)
+        val saved = sp.getString("layout2_$restaurant", null)
         val cells = HashMap<StationKind, Cell>()
         saved?.split(';')?.forEach { part ->
             val bits = part.split(':', ',')
@@ -80,7 +80,7 @@ class Prefs(context: Context) {
 
     fun saveLayout(restaurant: Int, layout: Layout) {
         val text = layout.stations.joinToString(";") { "${it.kind.name}:${it.cell.x},${it.cell.y}" }
-        sp.edit().putString("layout_$restaurant", text).apply()
+        sp.edit().putString("layout2_$restaurant", text).apply()
     }
 
     companion object {

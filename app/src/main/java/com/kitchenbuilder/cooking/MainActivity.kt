@@ -92,10 +92,11 @@ class MainActivity : Activity() {
     }
 
     private fun stationName(k: StationKind) = getString(when (k) {
-        StationKind.GRILL -> R.string.s_grill; StationKind.BUN_BOARD -> R.string.s_bun; StationKind.FRYER -> R.string.s_fryer
-        StationKind.DRINKS -> R.string.s_drinks; StationKind.OVEN -> R.string.s_oven; StationKind.SUSHI_BOARD -> R.string.s_sushi
-        StationKind.TEA_POT -> R.string.s_tea; StationKind.COFFEE_MACHINE -> R.string.s_coffee; StationKind.PASTRY_CASE -> R.string.s_pastry
-        StationKind.STEAK_GRILL -> R.string.s_steak; StationKind.TRASH -> R.string.s_trash
+        StationKind.GRILL -> R.string.s_grill; StationKind.TOASTER -> R.string.s_toaster; StationKind.FRIDGE -> R.string.s_fridge
+        StationKind.PLATE -> R.string.s_plate; StationKind.FRYER -> R.string.s_fryer; StationKind.DRINKS -> R.string.s_drinks
+        StationKind.DOUGH_TRAY -> R.string.s_dough; StationKind.OVEN -> R.string.s_oven; StationKind.RICE_COOKER -> R.string.s_rice
+        StationKind.FISH_BOX -> R.string.s_fish; StationKind.TEA_POT -> R.string.s_tea; StationKind.COFFEE_MACHINE -> R.string.s_coffee
+        StationKind.PASTRY_OVEN -> R.string.s_pastry; StationKind.STEAK_GRILL -> R.string.s_steak; StationKind.TRASH -> R.string.s_trash
     })
 
     private fun upgrades() {
@@ -105,7 +106,7 @@ class MainActivity : Activity() {
             list.addFull(label(getString(R.string.coins_stars, prefs.coins, prefs.totalStars()), 17f, R.color.text, bold = true))
             list.addFull(label(getString(R.string.upgrade_help), 13f, R.color.text_dim), 4)
             val r = Days.restaurantOf(prefs.unlocked)
-            val kinds = r.start.keys.filter { it.produces != null }
+            val kinds = r.start.keys.filter { it.isCooker }
             for (k in kinds) {
                 val lvl = prefs.level(k)
                 list.addFull(label(getString(R.string.upgrade_row, stationName(k), lvl), 16f, R.color.text), 14)
@@ -154,7 +155,7 @@ private class LogoView(context: Context) : View(context) {
         Art.oval(cv, cx, cy, s * 1.05f, s * 0.95f, 0x33FFFFFF)
         Art.item(cv, Item.FRIES, cx - s * 0.62f, cy + s * 0.3f, s * 0.45f)
         Art.item(cv, Item.COLA, cx + s * 0.66f, cy + s * 0.28f, s * 0.45f)
-        Art.chef(cv, cx, cy - s * 0.08f, s * 1.05f, false, t)
-        Art.item(cv, Item.BURGER, cx, cy + s * 0.48f, s * 0.62f)
+        Art.chef(cv, cx, cy + s * 0.5f, s * 1.2f, false, t)
+        Art.item(cv, Item.CHEESEBURGER, cx, cy + s * 0.42f, s * 0.6f)
     }
 }
