@@ -7,8 +7,11 @@ mkdir -p "$OUT"
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb logcat -c
 adb shell am start -n $PKG/.MainActivity
-sleep 12
-adb exec-out screencap -p > "$OUT/1-home.png"
+sleep 15
+# On a fresh install the consent form may cover the home screen.
+adb exec-out screencap -p > "$OUT/0-first-launch.png"
+adb shell input keyevent 4
+sleep 2
 
 tap_text() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null
@@ -17,9 +20,12 @@ tap_text() {
   set -- $b
   [ -n "$4" ] && adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
 }
-# The consent form may show on first run in some regions; dismiss with back.
-tap_text "Play" || { adb shell input keyevent 4; sleep 2; tap_text "Play"; }
-sleep 4
+
+# Day 1, played by taps.
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell am start -n $PKG/.MainActivity --ei debug_day 1
+sleep 8
 adb exec-out screencap -p > "$OUT/2-day1.png"
 
 # Debug builds draw nothing special; tap where the grill sits on day 1 (cell 1,1 of a 5x4 grid).
@@ -69,6 +75,12 @@ sleep 8
 tap_text "Start"
 sleep 12
 adb exec-out screencap -p > "$OUT/10-pizza.png"
+
+# Home screen, once the consent question is settled.
+adb shell am force-stop $PKG
+adb shell am start -n $PKG/.MainActivity
+sleep 8
+adb exec-out screencap -p > "$OUT/1-home.png"
 
 adb logcat -d > "$OUT/logcat.txt"
 if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; then

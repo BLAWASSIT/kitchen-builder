@@ -101,7 +101,7 @@ object Art {
         StationKind.GRILL, StationKind.STEAK_GRILL -> 0xFF4A4E57.toInt()
         StationKind.BUN_BOARD, StationKind.SUSHI_BOARD -> 0xFFC98B55.toInt()
         StationKind.FRYER -> 0xFFB8C2CC.toInt()
-        StationKind.DRINKS -> 0xFFD7322B.toInt()
+        StationKind.DRINKS -> 0xFF5DA9D6.toInt()
         StationKind.OVEN -> 0xFFB5552F.toInt()
         StationKind.TEA_POT -> 0xFF6FB596.toInt()
         StationKind.COFFEE_MACHINE -> 0xFF6B4A35.toInt()
